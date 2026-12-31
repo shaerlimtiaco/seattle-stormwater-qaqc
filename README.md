@@ -57,8 +57,10 @@ Final counts for each check are in [`outputs/qaqc_summary.csv`](outputs/qaqc_sum
 
 - **The network's links are complete.** After fetching the 115 structures just outside the study area, every pipe
   end references a structure that exists. Without that step, every boundary pipe would have been falsely flagged.
-- **About 2% of pipes have an error or warning,** and no flow loops, duplicate IDs, backwards lines or length
-  mismatches turned up.
+- **1.0% of pipes (33 of 3,409) have an error or warning** after the review-driven rules below, down from 1.8%
+  (61) on the first run. No flow loops, duplicate IDs, backwards lines or length mismatches turned up.
+- **What's left to fix:** 1 SPU pipe with no ID, 4 pipes missing an end ID, 3 structures that are likely misplaced
+  (missed by 7 pipes between them), 12 pipe ends off their structure, 7 uphill slopes and 10 impossible depths.
 - **31% of mainlines (923 of 2,998) have no camera inspection on record**, the clearest asset management finding.
 - **No drainage pipes flow into the combined sewer** in these basins: storm drains run to their own outfalls.
 
