@@ -65,9 +65,13 @@ def test_build_pipes_matches_schema():
 
 
 def test_build_structures_matches_schema():
-    st = build_structures(raw_structures(), 1)
+    raw = raw_structures()
+    raw.loc[0, "MNLEP_S_ENDPT_ID"] = "075-777"          # a structure with both IDs
+    st = build_structures(raw, 1)
+    assert st.loc[0, "node_id"] == "D075-214" and st.loc[0, "alt_node_id"] == "075-777"
+    assert st["alt_node_id"].iloc[1:].isna().all()       # sewer-only structures keep it blank
     assert list(st.columns[:-1]) == list(STRUCTURE_FIELDS)
-    assert list(st["system"]) == ["DRN", "SEW", "SEW"]
+    assert list(st["system"]) == ["BOTH", "SEW", "SEW"]
     assert list(st["structure_type"]) == ["MH", "PLUG", "UNK"]
     assert st.loc[2, "structure_id"] is pd.NA
 

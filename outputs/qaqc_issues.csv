@@ -1,27 +1,27 @@
 check,severity,feature,fid,detail
-missing_pipe_id,error,pipe,1080,
-missing_pipe_id,error,pipe,1107,
-missing_pipe_id,error,pipe,1257,
-missing_pipe_id,error,pipe,1274,
-missing_pipe_id,error,pipe,1561,
-missing_pipe_id,error,pipe,1905,
-missing_pipe_id,error,pipe,2666,
-missing_pipe_id,error,pipe,2680,
-missing_pipe_id,error,pipe,2681,
-missing_pipe_id,error,pipe,2823,
-missing_pipe_id,error,pipe,2834,
-missing_pipe_id,error,pipe,2911,
-missing_pipe_id,error,pipe,2925,
-missing_pipe_id,error,pipe,2926,
-missing_pipe_id,error,pipe,2965,
-missing_pipe_id,error,pipe,3016,
-missing_pipe_id,error,pipe,3025,
-missing_pipe_id,error,pipe,3038,
-missing_pipe_id,error,pipe,3062,
-missing_pipe_id,error,pipe,3075,
-missing_pipe_id,error,pipe,3233,
-missing_pipe_id,error,pipe,3246,
-missing_pipe_id,error,pipe,3400,
+other_agency_no_id,info,pipe,1080,KC
+other_agency_no_id,info,pipe,1107,PRI
+other_agency_no_id,info,pipe,1257,PRI
+other_agency_no_id,info,pipe,1274,PRI
+other_agency_no_id,info,pipe,1561,KC
+other_agency_no_id,info,pipe,1905,PRI
+other_agency_no_id,info,pipe,2666,KC
+other_agency_no_id,info,pipe,2680,KC
+other_agency_no_id,info,pipe,2681,KC
+other_agency_no_id,info,pipe,2823,KC
+other_agency_no_id,info,pipe,2834,KC
+other_agency_no_id,info,pipe,2911,KC
+other_agency_no_id,info,pipe,2925,KC
+other_agency_no_id,info,pipe,2926,KC
+other_agency_no_id,info,pipe,2965,KC
+other_agency_no_id,info,pipe,3016,KC
+other_agency_no_id,info,pipe,3025,KC
+other_agency_no_id,info,pipe,3038,KC
+other_agency_no_id,info,pipe,3062,KC
+other_agency_no_id,info,pipe,3075,KC
+other_agency_no_id,info,pipe,3233,KC
+other_agency_no_id,info,pipe,3246,KC
+missing_pipe_id,error,pipe,3400,SPU
 never_inspected,info,pipe,1,
 never_inspected,info,pipe,4,
 never_inspected,info,pipe,5,
@@ -272,11 +272,8 @@ unknown_install_year,info,pipe,1016,
 unknown_install_year,info,pipe,1024,
 end_not_at_structure,error,pipe,1037,"upstream off by 0.0 ft, downstream off by 6.3 ft"
 end_not_at_structure,error,pipe,1038,"upstream off by 6.2 ft, downstream off by 0.0 ft"
-end_not_at_structure,error,pipe,1039,"upstream off by 6.2 ft, downstream off by 0.0 ft"
-end_not_at_structure,error,pipe,1040,"upstream off by 0.0 ft, downstream off by 15.7 ft"
 never_inspected,info,pipe,1041,
-end_not_at_structure,error,pipe,1043,"upstream off by 3.6 ft, downstream off by 0.0 ft"
-adverse_slope,warning,pipe,1043,-10.40%
+force_main_uphill,info,pipe,1043,-10.40%
 never_inspected,info,pipe,1043,
 never_inspected,info,pipe,1046,
 never_inspected,info,pipe,1049,
@@ -338,7 +335,6 @@ never_inspected,info,pipe,1224,
 never_inspected,info,pipe,1229,
 unknown_install_year,info,pipe,1233,
 impossible_depth,warning,pipe,1235,upstream -11.6 ft
-end_not_at_structure,error,pipe,1239,"upstream off by 0.0 ft, downstream off by 3.7 ft"
 never_inspected,info,pipe,1244,
 never_inspected,info,pipe,1246,
 never_inspected,info,pipe,1255,
@@ -430,15 +426,11 @@ never_inspected,info,pipe,1520,
 never_inspected,info,pipe,1528,
 never_inspected,info,pipe,1529,
 never_inspected,info,pipe,1530,
-end_id_not_found,error,pipe,1549,downstream 047-259
 unknown_install_year,info,pipe,1551,
 never_inspected,info,pipe,1556,
-end_id_not_found,error,pipe,1559,upstream 047-259
 end_not_at_structure,error,pipe,1560,"upstream off by 1.4 ft, downstream off by 0.0 ft"
 never_inspected,info,pipe,1560,
-end_not_at_structure,error,pipe,1561,"upstream off by 16.2 ft, downstream off by 0.0 ft"
 never_inspected,info,pipe,1561,
-end_not_at_structure,error,pipe,1562,"upstream off by 12.9 ft, downstream off by 0.0 ft"
 unknown_material,info,pipe,1563,
 never_inspected,info,pipe,1569,
 never_inspected,info,pipe,1571,
@@ -821,7 +813,6 @@ never_inspected,info,pipe,2721,
 adverse_slope,warning,pipe,2722,-0.30%
 never_inspected,info,pipe,2722,
 never_inspected,info,pipe,2724,
-end_id_not_found,error,pipe,2731,upstream 068-287
 never_inspected,info,pipe,2736,
 never_inspected,info,pipe,2737,
 never_inspected,info,pipe,2741,
@@ -913,9 +904,6 @@ never_inspected,info,pipe,2915,
 never_inspected,info,pipe,2916,
 never_inspected,info,pipe,2918,
 end_not_at_structure,error,pipe,2919,"upstream off by 0.0 ft, downstream off by 2.0 ft"
-end_not_at_structure,error,pipe,2920,"upstream off by 0.0 ft, downstream off by 15.9 ft"
-end_not_at_structure,error,pipe,2921,"upstream off by 17.2 ft, downstream off by 0.0 ft"
-end_not_at_structure,error,pipe,2924,"upstream off by 0.0 ft, downstream off by 17.1 ft"
 never_inspected,info,pipe,2925,
 end_not_at_structure,error,pipe,2926,"upstream off by 0.0 ft, downstream off by 8.2 ft"
 never_inspected,info,pipe,2926,
@@ -1068,8 +1056,7 @@ unknown_install_year,info,pipe,3329,
 unknown_install_year,info,pipe,3332,
 unknown_install_year,info,pipe,3333,
 unknown_install_year,info,pipe,3334,
-end_not_at_structure,error,pipe,3337,"upstream off by 8.8 ft, downstream off by 0.0 ft"
-adverse_slope,warning,pipe,3337,-15.10%
+force_main_uphill,info,pipe,3337,-15.10%
 end_not_at_structure,error,pipe,3338,"upstream off by 0.0 ft, downstream off by 8.3 ft"
 unknown_install_year,info,pipe,3343,
 never_inspected,info,pipe,3348,
@@ -1091,6 +1078,9 @@ never_inspected,info,pipe,3398,
 never_inspected,info,pipe,3399,
 never_inspected,info,pipe,3400,
 never_inspected,info,pipe,3401,
+misplaced_structure,error,structure,1592,D047-104: missed by 2 pipes
+misplaced_structure,error,structure,3442,D068-039: missed by 2 pipes
+misplaced_structure,error,structure,3210,060-101: missed by 3 pipes
 missing_node_id,warning,structure,910,
 missing_node_id,warning,structure,940,
 missing_node_id,warning,structure,1037,

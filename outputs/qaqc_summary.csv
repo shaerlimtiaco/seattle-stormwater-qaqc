@@ -1,15 +1,16 @@
 check,severity,meaning,issues,features,of
-missing_pipe_id,error,Pipe has no equipment ID,23,23,3409
-end_not_at_structure,error,Pipe's mapped end is not at its referenced structure,22,22,3409
+end_not_at_structure,error,Pipe's mapped end is not at its referenced structure,12,12,3409
 missing_end_id,error,Pipe does not say which structure is at one end,4,4,3409
-end_id_not_found,error,Pipe references a structure ID that does not exist,3,3,3409
+misplaced_structure,error,Two or more pipes miss this structure: the point is likely in the wrong place,3,3,3448
+missing_pipe_id,error,SPU pipe has no equipment ID,1,1,3409
 duplicate_pipe_id,error,Two or more pipes share one ID,0,0,3409
+end_id_not_found,error,Pipe references a structure ID that does not exist,0,0,3409
 self_loop,error,Pipe starts and ends at the same structure,0,0,3409
 flow_loop,error,"Pipes form a loop, so water would flow in a circle",0,0,3409
 duplicate_node_id,error,Two or more structures share one ID,0,0,3448
 missing_node_id,warning,Structure has no end point ID,17,17,3448
 impossible_depth,warning,Depth is negative or deeper than 60 ft,10,9,3409
-adverse_slope,warning,Recorded slope is negative (pipe runs uphill),9,9,3409
+adverse_slope,warning,Recorded slope is negative (pipe runs uphill),7,7,3409
 orphan_structure,warning,Structure in the study area that no pipe connects to,1,1,3448
 drawn_against_flow,warning,Line is digitized from downstream to upstream,0,0,3409
 length_mismatch,warning,Mapped length differs from recorded length,0,0,3409
@@ -18,4 +19,6 @@ isolated_fragment,warning,Small group of pipes connected to nothing else,0,0,340
 never_inspected,info,No CCTV (camera) inspection on record,923,923,3409
 unknown_install_year,info,Install year is unknown,69,69,3409
 unknown_material,info,Material is unknown,29,29,3409
+other_agency_no_id,info,King County or private pipe without an SPU ID (expected),22,22,3409
+force_main_uphill,info,Pipe leaving a pump station runs uphill (normal for a pumped force main),2,2,3409
 drains_to_combined,info,Drainage pipe flows into the combined sewer,0,0,3409

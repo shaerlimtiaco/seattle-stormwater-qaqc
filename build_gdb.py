@@ -32,6 +32,12 @@ def node_ids(structures):
     return text(structures["MNLEP_D_ENDPT_ID"]).fillna(text(structures["MNLEP_S_ENDPT_ID"]))
 
 
+def system_of(raw):
+    """DRN (drainage ID only), SEW (sewer ID only) or BOTH (a shared structure with both IDs)."""
+    d, s = text(raw["MNLEP_D_ENDPT_ID"]).notna(), text(raw["MNLEP_S_ENDPT_ID"]).notna()
+    return pd.Series(["BOTH" if a and b else "DRN" if a else "SEW" for a, b in zip(d, s)], index=raw.index)
+
+
 def missing_end_ids(pipes, structures):
     """Pipe end IDs that no downloaded structure carries (in either ID field)."""
     known = set(text(structures["MNLEP_D_ENDPT_ID"]).dropna()) | set(text(structures["MNLEP_S_ENDPT_ID"]).dropna())
@@ -81,9 +87,10 @@ def build_pipes(raw):
 def build_structures(raw, in_study_area):
     out = pd.DataFrame({
         "node_id": node_ids(raw),
+        "alt_node_id": text(raw["MNLEP_S_ENDPT_ID"]).where(text(raw["MNLEP_D_ENDPT_ID"]).notna()),
         "structure_id": text(raw["MNLEP_EQNUM_ID"]),
         "structure_type": code(raw["MNLEP_FEATYPE_TEXT"], "structure_type"),
-        "system": text(raw["MNLEP_D_ENDPT_ID"]).notna().map({True: "DRN", False: "SEW"}),
+        "system": system_of(raw),
         "owner": code(raw["MNLEP_OWNER_NAME"], "owner"),
         "depth_ft": raw["MNLEP_DEPTH_FT_NBR"],
         "rim_elev_ft": raw["MNLEP_CVR_ELEV_FT_NBR"],

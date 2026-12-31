@@ -24,19 +24,24 @@ from schema import DOMAINS
 
 GDB = "data/stormwater.gpkg"
 SNAP_TOL_FT = 1.0           # a pipe end within 1 ft of its structure counts as connected
+LARGE_STRUCTURES = {"PS", "OMH"}  # pump stations and overflow structures: pipes meet their walls,
+LARGE_TOL_FT = 25.0               # not the center point, so ends up to 25 ft away are expected
 MAX_DEPTH_FT = 60.0         # deeper than this is almost certainly a typo for this system
 LENGTH_TOL_FT, LENGTH_TOL_PCT = 5.0, 0.05
 
 CHECKS = {  # name: (severity, what it means)
-    "missing_pipe_id": ("error", "Pipe has no equipment ID"),
+    "missing_pipe_id": ("error", "SPU pipe has no equipment ID"),
+    "other_agency_no_id": ("info", "King County or private pipe without an SPU ID (expected)"),
     "duplicate_pipe_id": ("error", "Two or more pipes share one ID"),
     "missing_end_id": ("error", "Pipe does not say which structure is at one end"),
     "end_id_not_found": ("error", "Pipe references a structure ID that does not exist"),
     "self_loop": ("error", "Pipe starts and ends at the same structure"),
     "end_not_at_structure": ("error", "Pipe's mapped end is not at its referenced structure"),
+    "misplaced_structure": ("error", "Two or more pipes miss this structure: the point is likely in the wrong place"),
     "flow_loop": ("error", "Pipes form a loop, so water would flow in a circle"),
     "drawn_against_flow": ("warning", "Line is digitized from downstream to upstream"),
     "adverse_slope": ("warning", "Recorded slope is negative (pipe runs uphill)"),
+    "force_main_uphill": ("info", "Pipe leaving a pump station runs uphill (normal for a pumped force main)"),
     "impossible_depth": ("warning", f"Depth is negative or deeper than {MAX_DEPTH_FT:.0f} ft"),
     "length_mismatch": ("warning", "Mapped length differs from recorded length"),
     "sewer_into_storm": ("warning", "Sanitary or combined pipe flows into a drainage structure"),
@@ -60,15 +65,26 @@ def line_ends(geom):
     return Point(coords[0]), Point(coords[-1])
 
 
+def node_lookup(structures):
+    """Structures indexed by every ID a pipe might use: node_id, plus alt_node_id for the few
+    structures that carry both a drainage and a sewer ID."""
+    structures = structures.assign(_fid=structures.index)
+    main = structures.dropna(subset=["node_id"]).set_index("node_id")
+    alt = structures.dropna(subset=["alt_node_id"]).set_index("alt_node_id") if "alt_node_id" in structures else main.iloc[0:0]
+    both = pd.concat([main, alt])
+    return both[~both.index.duplicated()]
+
+
 def check_pipes(pipes, structures):
     out = []
     real = pipes[pipes["pipe_type"] != "PHAN"]           # phantom connectors carry no attributes
-    node_xy = (structures.dropna(subset=["node_id"]).drop_duplicates("node_id")
-               .set_index("node_id").geometry)
-    system = structures.dropna(subset=["node_id"]).drop_duplicates("node_id").set_index("node_id")["system"]
+    lookup = node_lookup(structures)
+    node_xy, system, kind = lookup.geometry, lookup["system"], lookup["structure_type"]
+    missed = defaultdict(list)                           # structure -> pipes whose end misses it
 
     for fid in real.index[real["pipe_id"].isna()]:
-        out.append(issue("missing_pipe_id", "pipe", fid))
+        other = real.at[fid, "owner"] in ("KC", "PRI")
+        out.append(issue("other_agency_no_id" if other else "missing_pipe_id", "pipe", fid, real.at[fid, "owner"]))
     dup = real["pipe_id"].notna() & real["pipe_id"].duplicated(keep=False)
     for fid in real.index[dup]:
         out.append(issue("duplicate_pipe_id", "pipe", fid, real.at[fid, "pipe_id"]))
@@ -85,14 +101,20 @@ def check_pipes(pipes, structures):
         if pd.notna(us) and pd.notna(ds) and us in node_xy.index and ds in node_xy.index and us != ds:
             start, end = line_ends(row.geometry)
             d_us, d_ds = start.distance(node_xy[us]), end.distance(node_xy[ds])
-            if d_us > SNAP_TOL_FT or d_ds > SNAP_TOL_FT:
-                if start.distance(node_xy[ds]) <= SNAP_TOL_FT and end.distance(node_xy[us]) <= SNAP_TOL_FT:
+            tol = {n: LARGE_TOL_FT if kind[n] in LARGE_STRUCTURES else SNAP_TOL_FT for n in (us, ds)}
+            if d_us > tol[us] or d_ds > tol[ds]:
+                if start.distance(node_xy[ds]) <= tol[ds] and end.distance(node_xy[us]) <= tol[us]:
                     out.append(issue("drawn_against_flow", "pipe", fid))
                 else:
                     out.append(issue("end_not_at_structure", "pipe", fid,
                                      f"upstream off by {d_us:.1f} ft, downstream off by {d_ds:.1f} ft"))
+                    for nid, d in [(us, d_us), (ds, d_ds)]:
+                        if d > tol[nid]:
+                            missed[nid].append(fid)
         if pd.notna(row["slope_pct"]) and row["slope_pct"] < 0:
-            out.append(issue("adverse_slope", "pipe", fid, f"{row['slope_pct']:.2f}%"))
+            from_pump = pd.notna(us) and us in kind.index and kind[us] == "PS"
+            out.append(issue("force_main_uphill" if from_pump else "adverse_slope", "pipe", fid,
+                             f"{row['slope_pct']:.2f}%"))
         for end, depth in [("upstream", row["us_depth_ft"]), ("downstream", row["ds_depth_ft"])]:
             if pd.notna(depth) and (depth < 0 or depth > MAX_DEPTH_FT):
                 out.append(issue("impossible_depth", "pipe", fid, f"{end} {depth:.1f} ft"))
@@ -112,6 +134,12 @@ def check_pipes(pipes, structures):
             out.append(issue("unknown_install_year", "pipe", fid))
         if pd.isna(row["last_cctv_year"]) and row["pipe_type"] == "MAIN":
             out.append(issue("never_inspected", "pipe", fid))
+    # When several pipes all miss the same structure, the structure point is the likely error:
+    # moving one point fixes them all, instead of editing each pipe.
+    for nid, fids in missed.items():
+        if len(fids) >= 2:
+            out.append(issue("misplaced_structure", "structure", int(lookup.at[nid, "_fid"]),
+                             f"{nid}: missed by {len(fids)} pipes"))
     return out
 
 
@@ -187,12 +215,14 @@ def check_structures(pipes, structures):
     out = []
     inside = structures[structures["in_study_area"] == 1]
     referenced = set(pipes["us_node_id"].dropna()) | set(pipes["ds_node_id"].dropna())
+    alt = inside["alt_node_id"] if "alt_node_id" in inside else pd.Series(pd.NA, index=inside.index)
     for fid in inside.index[inside["node_id"].isna()]:
         out.append(issue("missing_node_id", "structure", fid))
     dup = structures["node_id"].notna() & structures["node_id"].duplicated(keep=False)
     for fid in structures.index[dup]:
         out.append(issue("duplicate_node_id", "structure", fid, structures.at[fid, "node_id"]))
-    for fid in inside.index[inside["node_id"].notna() & ~inside["node_id"].isin(referenced)]:
+    used = inside["node_id"].isin(referenced) | alt.isin(referenced)
+    for fid in inside.index[inside["node_id"].notna() & ~used]:
         out.append(issue("orphan_structure", "structure", fid, inside.at[fid, "node_id"]))
     return out
 
@@ -206,7 +236,8 @@ def summarize(issues, pipes, structures):
     rows = []
     for name, (sev, meaning) in CHECKS.items():
         hits = issues[issues["check"] == name]
-        kind = "structure" if name in ("duplicate_node_id", "missing_node_id", "orphan_structure") else "pipe"
+        kind = "structure" if name in ("duplicate_node_id", "missing_node_id", "orphan_structure",
+                                       "misplaced_structure") else "pipe"
         rows.append({"check": name, "severity": sev, "meaning": meaning, "issues": len(hits),
                      "features": hits["fid"].nunique(), "of": len(structures if kind == "structure" else pipes)})
     order = {"error": 0, "warning": 1, "info": 2}

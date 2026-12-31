@@ -52,9 +52,10 @@ PIPE_FIELDS = {
 STRUCTURE_FIELDS = {
     "node_id": ("text", None, "End point ID that pipes reference (drainage D-ID, else sewer ID)",
                 "MNLEP_D_ENDPT_ID / MNLEP_S_ENDPT_ID"),
+    "alt_node_id": ("text", None, "Sewer ID too, for the few structures that carry both IDs", "MNLEP_S_ENDPT_ID"),
     "structure_id": ("text", None, "SPU equipment number", "MNLEP_EQNUM_ID"),
     "structure_type": ("text", "structure_type", "Kind of structure", "MNLEP_FEATYPE_TEXT"),
-    "system": ("text", None, "DRN if it has a drainage ID, otherwise SEW (sanitary or combined)", "derived"),
+    "system": ("text", None, "DRN (drainage ID only), SEW (sewer ID only) or BOTH (shared structure)", "derived"),
     "owner": ("text", "owner", "Owning agency", "MNLEP_OWNER_NAME"),
     "depth_ft": ("real", None, "Depth, feet", "MNLEP_DEPTH_FT_NBR"),
     "rim_elev_ft": ("real", None, "Cover (rim) elevation, feet", "MNLEP_CVR_ELEV_FT_NBR"),

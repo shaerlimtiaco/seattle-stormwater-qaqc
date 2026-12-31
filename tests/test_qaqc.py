@@ -24,7 +24,7 @@ def network(pipe_rows, node_rows):
     pipes = gpd.GeoDataFrame(rows, geometry=geoms, crs=2926)
     structures = gpd.GeoDataFrame(
         [{"node_id": n, "structure_id": f"S{i}", "structure_type": "MH", "system": sys_, "owner": "SPU",
-          "depth_ft": 8.0, "rim_elev_ft": 200.0, "in_study_area": inside}
+          "depth_ft": 8.0, "rim_elev_ft": 200.0, "in_study_area": inside, "alt_node_id": None}
          for i, (n, x, y, sys_, inside) in enumerate(node_rows)],
         geometry=[Point(x, y) for _, x, y, _, _ in node_rows], crs=2926)
     return pipes, structures
@@ -128,3 +128,62 @@ def test_strongly_connected_finds_only_real_loops():
 def test_every_check_has_a_test():
     tested = open(__file__, encoding="utf-8").read()
     assert all(f'"{name}"' in tested for name in CHECKS)
+
+
+def test_structure_with_both_ids_matches_either():
+    """Regression test: a structure carrying a drainage ID and a sewer ID was reported as
+    'end_id_not_found' when a pipe used its sewer ID (3 false errors on the real data)."""
+    pipes, structures = network(CLEAN + [("P9", "075-1", "B", (0, 0), (100, 0), {"flow_type": "CMB"})], NODES)
+    structures.loc[structures["node_id"] == "A", "alt_node_id"] = "075-1"
+    found = set(run(pipes, structures)["check"])
+    assert "end_id_not_found" not in found
+
+
+def test_misplaced_structure_when_several_pipes_miss_it():
+    # B's point sits 10 ft north of where both of its pipes end.
+    nodes = [("A", 0, 0, "DRN", 1), ("B", 100, 10, "DRN", 1), ("C", 200, 0, "DRN", 1), ("X", 300, 0, "DRN", 0)]
+    issues = run(*network(CLEAN, nodes))
+    assert set(issues.loc[issues["check"] == "misplaced_structure", "detail"]) == {"B: missed by 2 pipes"}
+    assert (issues["check"] == "end_not_at_structure").sum() == 2
+
+
+def test_one_pipe_missing_a_structure_is_not_called_misplaced():
+    found = flagged(extra_pipe=("P9", "A", "C", (0, 0), (180, 40), {}))
+    assert "misplaced_structure" not in found
+
+
+def test_shared_structures_are_not_storm_drains():
+    """Regression test: a combined pipe flowing into a structure that carries both a drainage and a
+    sewer ID was flagged as sewer_into_storm (1 false warning on the real data)."""
+    nodes = [("A", 0, 0, "DRN", 1), ("B", 100, 0, "BOTH", 1), ("C", 200, 0, "DRN", 1), ("X", 300, 0, "DRN", 0)]
+    assert "sewer_into_storm" not in flagged(change=(0, "flow_type", "CMB"), nodes=nodes)
+
+
+def with_type(nodes, node, structure_type):
+    pipes, structures = nodes
+    structures.loc[structures["node_id"] == node, "structure_type"] = structure_type
+    return pipes, structures
+
+
+def test_pipes_may_meet_a_pump_station_at_its_wall():
+    """Review finding: pipes end 3-17 ft from pump station points because they connect to the
+    building's wall, so a 1 ft tolerance flagged correct pipes."""
+    nodes = [("A", 0, 0, "DRN", 1), ("B", 115, 0, "DRN", 1), ("C", 200, 0, "DRN", 1), ("X", 300, 0, "DRN", 0)]
+    found = set(run(*with_type(network(CLEAN, nodes), "B", "PS"))["check"])
+    assert not {"end_not_at_structure", "misplaced_structure"} & found
+    found = set(run(*network(CLEAN, nodes))["check"])        # same geometry at an ordinary maintenance hole
+    assert {"end_not_at_structure", "misplaced_structure"} <= found
+
+
+def test_uphill_pipe_leaving_a_pump_station_is_a_force_main():
+    pipes, structures = with_type(network(CLEAN, NODES), "A", "PS")
+    pipes.loc[0, "slope_pct"] = -10.4
+    found = set(run(pipes, structures)["check"])
+    assert "force_main_uphill" in found and "adverse_slope" not in found
+
+
+def test_missing_id_on_other_agency_pipe_is_expected():
+    pipes, structures = network(CLEAN, NODES)
+    pipes.loc[0, ["pipe_id", "owner"]] = [None, "KC"]
+    found = set(run(pipes, structures)["check"])
+    assert "other_agency_no_id" in found and "missing_pipe_id" not in found
